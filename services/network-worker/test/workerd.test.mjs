@@ -1,20 +1,30 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { gzipSync, brotliCompressSync, deflateSync } from 'node:zlib';
 import { Miniflare } from 'miniflare';
-import { createServer, request as httpRequest } from 'node:http';
-import { once } from 'node:events';
+import { request as httpRequest } from 'node:http';
 import { encodeMetadata, decodeMetadata } from '../src/index.mjs';
 
-function runtime(upstream, extra = {}) {
+// Miniflare 5 requires the full module graph, including the shared client sources.
+const root = new URL('../../../', import.meta.url);
+const mainModule = 'services/network-worker/src/index.mjs';
+const modules = Object.fromEntries([mainModule, 'src/http-redirects.mjs', 'src/network-protocol.mjs'].map(name =>
+  [name, { type: 'esm', contents: readFileSync(new URL(name, root), 'utf8') }]));
+
+function runtime(handler, options = {}) {
   return new Miniflare({
-    modules: true, scriptPath: fileURLToPath(new URL('../src/index.mjs', import.meta.url)),
-    modulesRoot: fileURLToPath(new URL('../../../', import.meta.url)),
     cf: false, // Use local Request.cf defaults; this fixture never needs Cloudflare metadata.
-    compatibilityDate: '2026-07-30', compatibilityFlags: ['enable_request_signal'],
-    outboundService: { external: { address: `127.0.0.1:${upstream.address().port}`, http: { style: 'PROXY' } } },
-    ...extra,
+    enableDevRegistry: false,
+    workers: [{
+      config: {
+        name: 'network-test',
+        compatibilityDate: '2026-07-30', compatibilityFlags: ['enable_request_signal'],
+        manifest: { mainModule, modulesRoot: fileURLToPath(root), modules },
+      },
+      dev: { outboundService: { type: 'node-handler', handler }, ...options },
+    }],
   });
 }
 function relayURL(path, base = 'https://proxy.example/') {
@@ -28,7 +38,7 @@ const metadata = response => decodeMetadata(response.headers.get('X-Playground-R
 test('real workerd streams anonymous binary downloads/uploads, compression and redirects without bindings', { timeout: 30000 }, async () => {
   const received = [];
   const original = Buffer.from([0, 255, 128, 1, 2, 3, 0, 254]);
-  const upstream = createServer(async (request, response) => {
+  const mf = runtime(async (request, response) => {
     const url = new URL(request.url, `http://${request.headers.host}`);
     const chunks = []; for await (const chunk of request) chunks.push(chunk);
     const body = Buffer.concat(chunks);
@@ -43,8 +53,6 @@ test('real workerd streams anonymous binary downloads/uploads, compression and r
     if (url.pathname === '/error') { response.writeHead(403); response.end('upstream denied'); return; }
     response.setHeader('Content-Type', 'application/octet-stream'); response.end(body.length ? body : original);
   });
-  upstream.listen(0, '127.0.0.1'); await once(upstream, 'listening');
-  const mf = runtime(upstream);
   try {
     const send = (path, options = {}, body) => mf.dispatchFetch(relayURL(path), { method: body ? 'POST' : options.method || 'GET', body, headers: metadataHeaders(options) });
     const binary = await send('/file?a=one%26two&b=three');
@@ -83,19 +91,17 @@ test('real workerd streams anonymous binary downloads/uploads, compression and r
     assert.equal(received.at(-1).headers['private-token'], undefined);
     assert.equal(received.at(-1).headers['x-download-key'], undefined);
     assert.deepEqual(Buffer.from(await authenticated.arrayBuffer()), original);
-  } finally { await mf.dispose(); upstream.closeAllConnections(); await new Promise(resolve => upstream.close(resolve)); }
+  } finally { await mf.dispose(); }
 });
 
 test('physical HTTP client cancellation cancels the upstream download', { timeout: 30000 }, async () => {
   let observed; let disconnected;
   const upstreamObserved = new Promise(resolve => { observed = resolve; });
   const upstreamDisconnected = new Promise(resolve => { disconnected = resolve; });
-  const upstream = createServer((request, response) => {
+  const mf = runtime((request, response) => {
     response.on('close', () => { if (!response.writableEnded) disconnected(); });
     observed();
-  });
-  upstream.listen(0, '127.0.0.1'); await once(upstream, 'listening');
-  const mf = runtime(upstream, { unsafeDirectSockets: [{ host: '127.0.0.1', port: 0 }] });
+  }, { unsafeDirectSockets: [{ host: '127.0.0.1', port: 0 }] });
   let client;
   const deadline = (promise, milliseconds) => {
     let timer;
@@ -108,5 +114,5 @@ test('physical HTTP client cancellation cancels the upstream download', { timeou
     await deadline(upstreamObserved, 3000);
     client.socket.resetAndDestroy(); client.destroy();
     await deadline(upstreamDisconnected, 3000);
-  } finally { client?.destroy(); await mf.dispose(); upstream.closeAllConnections(); await new Promise(resolve => upstream.close(resolve)); }
+  } finally { client?.destroy(); await mf.dispose(); }
 });
