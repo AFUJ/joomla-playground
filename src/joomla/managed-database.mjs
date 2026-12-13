@@ -17,6 +17,14 @@ const REFERENCES = [
   // Reviewed 2026-11-05: the Force SSL check skips CLI; database validation is unchanged.
   { kind: 'model', version: '6.2.1-dev', sha256: '3158d8aed9c849f08a6affb8e9f7e3c698c6c0df18cd95764c3e5814c93e4fc9',
     connection: "$revisedDbo = (new DatabaseFactory())->getDriver($options['driver'], $options);" },
+  // Reviewed 2026-12-13: the SEF plugin lookup leaves database validation unchanged.
+  { kind: 'model', version: '6.2.3-dev', sha256: '7ef74a74c2aa72e3899517fd6542b158c96a969919904e3e84a12603b80f3862',
+    connection: "$revisedDbo = (new DatabaseFactory())->getDriver($options['driver'], $options);" },
+  // Reviewed 2026-12-13: both files only removed PHPCS comments around the _JEXEC guard.
+  { kind: 'model', version: '6.3.0-alpha2-dev', sha256: '96b2a60919c7905bfc5f62aa49d2dd66914448907c444afa7ed58b21725eeaa5',
+    connection: "$revisedDbo = (new DatabaseFactory())->getDriver($options['driver'], $options);" },
+  { kind: 'console', version: '6.3.0-alpha2-dev', sha256: '8ce091913e770c702e6ceba401b1ff6137984b69d5fa5ea511ee53a90b6fa759',
+    connection: "$db = (new DatabaseFactory())->getDriver($settings['driver'], $settings);" },
 ];
 const marker = '// Rocket managed browser database validation.';
 const encoder = new TextEncoder();
