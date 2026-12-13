@@ -53,7 +53,7 @@ registry or relay.
 
 ```json
 {
-  "endpoint": "https://joomengine-network.llewellyn-a59.workers.dev"
+  "endpoint": "https://network.joomengine.org"
 }
 ```
 
