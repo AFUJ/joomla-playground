@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { mountJoomlaFrame, unmountJoomlaFrame } from './frame-layout-contract.mjs';
 import { startRedirectTrace, recordVerifiedRedirectDiagnostic } from './firefox-redirect-probe.mjs';
 
 export async function readCapturedBrowserMail(page, count, { timeoutMs = 30_000, pollMs = 25 } = {}) {
@@ -34,11 +35,7 @@ export async function assertJoomlaMailCapture(page, { redirectProbe } = {}) {
     configuration: Array.from(await window.playground.fs.readFile('/persist/www/configuration.php')),
   }));
   assert.match(email, /\.invalid$/);
-  await page.evaluate(() => {
-    const frame = document.createElement('iframe');
-    frame.id = 'mail-contract-frame'; frame.style.cssText = 'width:100%;height:900px;border:0';
-    document.body.append(frame);
-  });
+  await mountJoomlaFrame(page, 'mail-contract-frame');
   const frame = await (await page.locator('#mail-contract-frame').elementHandle()).contentFrame();
   let complete = false;
   try {
@@ -98,6 +95,6 @@ export async function assertJoomlaMailCapture(page, { redirectProbe } = {}) {
     return { testMail: true, passwordReset: true, count: beforeReset + 1 };
   } finally {
     // Keep an unsuccessful native form available in the runner's diagnostics.
-    if (complete) await page.locator('#mail-contract-frame').evaluate(element => element.remove());
+    if (complete) await unmountJoomlaFrame(page, 'mail-contract-frame');
   }
 }

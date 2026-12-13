@@ -101,7 +101,9 @@ export function connectFrame(frame, { onNavigate = () => {} } = {}) {
     doc.documentElement.style.overflowY = 'hidden';
     const style = doc.createElement('style');
     style.dataset.rocketHost = '';
-    style.textContent = 'html{scroll-behavior:auto!important}.modal.show,.modal.in,.offcanvas.show{top:var(--rocket-visible-top,0px)!important;height:var(--rocket-visible-height,100vh)!important;bottom:auto!important}';
+    // The host resizes the iframe on navigation. Opt out of Joomla's cross-document
+    // transition before the outgoing document is hidden and its snapshot discarded.
+    style.textContent = '@view-transition{navigation:none}html{scroll-behavior:auto!important}.modal.show,.modal.in,.offcanvas.show{top:var(--rocket-visible-top,0px)!important;height:var(--rocket-visible-height,100vh)!important;bottom:auto!important}';
     doc.head?.append(style);
     // The frame is a document boundary, not a security sandbox for extension code.
     // Joomla's responsive handlers rewrite classes on every iframe resize, even

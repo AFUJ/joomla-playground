@@ -1,5 +1,26 @@
 import assert from 'node:assert/strict';
 
+/** Exercise the same Joomla document lifecycle in the runtime harness as in the UI. */
+export async function mountJoomlaFrame(page, id, pathname) {
+  return page.evaluate(async ({ id, pathname }) => {
+    const { connectFrame } = await import('./src/frame-view.mjs');
+    const frame = document.createElement('iframe');
+    frame.id = id;
+    frame.style.cssText = 'width:100%;border:0';
+    if (pathname) frame.src = new URL(pathname.slice(1), window.playground.baseUrl).href;
+    frame.disconnectPreview = connectFrame(frame);
+    document.body.append(frame);
+    return frame.src;
+  }, { id, pathname });
+}
+
+export async function unmountJoomlaFrame(page, id) {
+  await page.locator(`#${id}`).evaluate(frame => {
+    frame.disconnectPreview();
+    frame.remove();
+  });
+}
+
 /** Exercise responsive extension handlers without repeatedly moving the footer. */
 export async function assertFrameLayoutStable(page, frame) {
   // The preceding settings action shows a seven-second notification. Its normal

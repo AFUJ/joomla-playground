@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { mountJoomlaFrame, unmountJoomlaFrame } from './frame-layout-contract.mjs';
 import { probeSyntheticRedirect, startRedirectTrace, recordVerifiedRedirectDiagnostic } from './firefox-redirect-probe.mjs';
 import { readCapturedBrowserMail } from './mail-browser-contract.mjs';
 import { installJcbUptimeFixture } from './jcb-uptime-fixture.mjs';
@@ -167,12 +168,7 @@ export async function assertJcbCompiler(page, { navigationTimeoutMs = 90_000, co
   let element = await page.locator('#site-frame').count() ? await page.locator('#site-frame').elementHandle() : null;
   const owned = !element;
   if (owned) {
-    await page.evaluate(() => {
-      const frame = document.createElement('iframe');
-      frame.id = 'compiler-contract-frame';
-      frame.style.cssText = 'width:100%;height:1000px;border:0';
-      document.body.append(frame);
-    });
+    await mountJoomlaFrame(page, 'compiler-contract-frame');
     element = await page.locator('#compiler-contract-frame').elementHandle();
   }
   const frame = await element.contentFrame();
@@ -385,7 +381,7 @@ export async function assertJcbCompiler(page, { navigationTimeoutMs = 90_000, co
   } finally {
     try {
       // Preserve a failed form for the browser runner's diagnostic screenshot and HTML.
-      if (completed && owned) await page.locator('#compiler-contract-frame').evaluate(element => element.remove());
+      if (completed && owned) await unmountJoomlaFrame(page, 'compiler-contract-frame');
       else if (completed && initial.startsWith(site)) {
         await frame.goto(initial, { waitUntil: 'domcontentloaded', timeout: navigationTimeoutMs });
         await assertJcbPageAssets(frame);

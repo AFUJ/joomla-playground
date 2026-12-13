@@ -13,7 +13,7 @@ import { createNetworkFixture } from './network-fixture.mjs';
 import { assertBrowserRequestBodies } from './browser-request-contract.mjs';
 import { assertExternalAssets } from './external-assets-contract.mjs';
 import { assertStaticAssetValidation } from './static-assets-contract.mjs';
-import { assertFrameLayoutStable } from './frame-layout-contract.mjs';
+import { assertFrameLayoutStable, mountJoomlaFrame, unmountJoomlaFrame } from './frame-layout-contract.mjs';
 import { assertJoomlaDebugConfiguration } from './joomla-debug-contract.mjs';
 import { assertJcbCompiler } from './jcb-compiler-contract.mjs';
 import { assertJoomlaMailCapture } from './mail-browser-contract.mjs';
@@ -555,13 +555,7 @@ async function assertSite(page, config) {
   const initialURL = await page.evaluate(() => window.playground.url);
   assert.ok(initialURL.endsWith(config.initialPath), 'The configured initial page must be reflected in the iframe URL.');
   for (const pathname of ['/', '/administrator/']) {
-    const iframe = await page.evaluate((pathname) => {
-      const frame = document.createElement('iframe');
-      frame.id = 'site-frame';
-      frame.src = new URL(pathname.slice(1), window.playground.baseUrl).href;
-      document.body.append(frame);
-      return frame.src;
-    }, pathname);
+    const iframe = await mountJoomlaFrame(page, 'site-frame', pathname);
     assert.ok(iframe.includes('/__site/'), 'The browser URL routes through the playground service worker.');
     const frame = await page.locator('#site-frame').elementHandle().then((element) => element.contentFrame());
     await waitForSiteFrame(frame, iframe);
@@ -589,7 +583,7 @@ async function assertSite(page, config) {
       }
     }
     assert.deepEqual(page.failedSiteRequests, [], 'Joomla iframe assets must be served successfully.');
-    await page.locator('#site-frame').evaluate((frame) => frame.remove());
+    await unmountJoomlaFrame(page, 'site-frame');
   }
 }
 
@@ -1254,9 +1248,16 @@ for (const name of browserNames) {
         const navigationWorkers = [];
         const observeNavigationWorker = worker => navigationWorkers.push(worker.url());
         page.on('worker', observeNavigationWorker);
-        await page.evaluate(() => { window.__navigationFrame = document.getElementById('site-frame'); });
+        await page.evaluate(() => {
+          window.__navigationFrame = document.getElementById('site-frame');
+          window.__navigationFrame.contentWindow.addEventListener('pageswap', event => {
+            window.__outgoingTransition = Boolean(event.viewTransition);
+          }, { once: true });
+        });
         await page.locator('#nav-site').click();
         await page.waitForFunction(() => document.getElementById('nav-site').getAttribute('aria-pressed') === 'true');
+        assert.notEqual(await page.evaluate(() => window.__outgoingTransition), true,
+          'An embedded Joomla document must not start a transition when leaving the administrator.');
         await page.locator('#nav-admin').click();
         await page.waitForFunction(() => document.getElementById('nav-admin').getAttribute('aria-pressed') === 'true');
         assert.equal(await page.evaluate(() => document.getElementById('site-frame') === window.__navigationFrame), true);
