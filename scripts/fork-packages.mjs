@@ -36,7 +36,8 @@ async function localPackages(site) {
 
 async function plan(site) {
   const config = await readJSON(path.join(site, 'updates.json'));
-  if (config.schemaVersion !== 1 || !Array.isArray(config.extensions) || !config.extensions.length) {
+  if (config.extensions === undefined && typeof config.sync === 'boolean') config.extensions = [];
+  if (config.schemaVersion !== 1 || !Array.isArray(config.extensions)) {
     throw new Error('Expected site/updates.json schema 1 with extension sources.');
   }
   const recipes = new Map();
@@ -84,7 +85,8 @@ async function download(url, fetcher) {
   }
   const response = await fetcher(location.href, { signal: AbortSignal.timeout(180_000) });
   if (!response.ok || !response.body || (response.url && new URL(response.url).protocol !== 'https:')) {
-    throw new Error('Could not retrieve installer from ' + location.hostname + ' (HTTP ' + response.status + ').');
+    throw Object.assign(new Error('Could not retrieve installer from ' + location.hostname + ' (HTTP ' + response.status + ').'),
+      { status: response.status });
   }
   let size = 0;
   const chunks = [];
@@ -149,7 +151,7 @@ async function candidate(source, current, fetcher) {
 }
 
 /** Write only in a disposable checkout. Promotion is a separate job after a complete demo test. */
-export async function preparePackages(site, { fetcher = fetch } = {}) {
+export async function preparePackages(site, { fetcher = fetch, warn = console.warn } = {}) {
   const { config, recipes, pins } = await plan(site);
   const directory = path.join(site, 'packages');
   const save = async (hash, bytes) => {
@@ -163,7 +165,10 @@ export async function preparePackages(site, { fetcher = fetch } = {}) {
   // A new fork always tests and retains its known-good baseline before any upgrade.
   const missing = [...pins.values()].filter(item => !item.file);
   if (missing.length) {
-    const { publicUrl } = await readJSON(path.join(site, 'playground.json'));
+    const { publicUrl } = await readJSON(path.join(site, 'playground.json')).catch(error => {
+      if (error.code === 'ENOENT') return {};
+      throw error;
+    });
     for (const { pin } of missing) await save(pin.sha256, await recover(pin, publicUrl, fetcher));
     console.log('Archived ' + missing.length + ' verified installer(s).');
     return 'archive';
@@ -171,8 +176,24 @@ export async function preparePackages(site, { fetcher = fetch } = {}) {
   const changed = new Set();
   for (const { deploy, index, source } of config.extensions) {
     const pin = recipes.get(deploy).configuration.extensions[index];
-    const next = await candidate(source, pins.get(pin.sha256), fetcher);
-    if (!next) continue;
+    let next;
+    try {
+      next = await candidate(source, pins.get(pin.sha256), fetcher);
+    } catch (error) {
+      // A verified local baseline is required to reach this point. Skip only
+      // temporary transport failures. Invalid feeds and packages still fail.
+      const transient = ['UND_ERR_CONNECT_TIMEOUT', 'UND_ERR_HEADERS_TIMEOUT', 'UND_ERR_BODY_TIMEOUT',
+        'ETIMEDOUT', 'ECONNRESET', 'EAI_AGAIN'].includes(error.cause?.code);
+      if (!transient && error.name !== 'TimeoutError' && ![408, 429, 500, 502, 503, 504].includes(error.status)) throw error;
+      const reason = transient ? error.cause.code : error.status || error.name;
+      warn('::warning::' + deploy + ' extension ' + index + ' update unavailable (' + reason +
+        '). Retaining verified ' + source.version + ' until the next check.');
+      continue;
+    }
+    if (!next) {
+      console.log(deploy + ' extension ' + index + ': no newer stable installer than ' + source.version + '.');
+      continue;
+    }
     await save(next.hash, next.bytes);
     console.log(deploy + ' extension ' + index + ': ' + source.version + ' -> ' + next.release.version);
     pin.url = next.release.url;

@@ -284,6 +284,9 @@ also run for sites without an acceptance file.
    The runner verifies publisher hashes where provided, prepares and restores
    the Joomla snapshot, checks the public output and exercises the demo.
    A branch preview can produce a patch for inspection but cannot promote it.
+   A temporary source timeout or retryable HTTP error produces a warning
+   and retains that extension's verified archive until the next check.
+   Invalid metadata, a bad checksum or a failed demo test blocks promotion.
 4. Only the default branch can promote a passing patch. A separate job checks
    the patch digest, file paths and ZIP contents, then pushes only if the base
    is still current and requests **Publish fork playground**. Allow the built-in

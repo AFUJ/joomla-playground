@@ -50,6 +50,16 @@ async function fixture(t, source = github) {
   return { site, zip, demo, cache, config, recipe, current, archive, sample, assertBaseline };
 }
 
+test('source sync is independent of extension updates and publicUrl is optional', async t => {
+  const { site, config, current, cache } = await fixture(t);
+  await rm(path.join(site, 'playground.json'));
+  assert.equal(await preparePackages(site, { fetcher: async () => new Response(current) }), 'archive');
+  await writeFile(config, '{"schemaVersion":1,"sync":true}');
+  assert.equal(await preparePackages(site, { fetcher: assert.fail }), 'unchanged');
+  await seedPackages(site, cache);
+  assert.deepEqual(await readdir(cache), []);
+});
+
 test('bootstrap recovers the exact old pin, reuses the local demo, and seeds a cold build offline', async t => {
   const { site, zip, demo, cache, current, archive, assertBaseline } = await fixture(t);
   const replacement = await zip('1.1.0');
@@ -147,6 +157,23 @@ test('an archived manifest supplies its own feed and a new ZIP must match the fe
   version = '1.2.0';
   assert.equal(await preparePackages(site, { fetcher }), 'update');
   assert.deepEqual((await readJSON(config)).extensions[0].source, { type: 'manifest', version });
+});
+
+test('only transient source outages retain a verified archive with a warning', async t => {
+  const { site, current, archive, assertBaseline } = await fixture(t, rolling);
+  const warnings = [];
+  const warn = message => warnings.push(message);
+  const timeout = async () => { throw new TypeError('fetch failed', { cause: { code: 'UND_ERR_CONNECT_TIMEOUT' } }); };
+  await assert.rejects(preparePackages(site, { fetcher: timeout, warn }), /No verified copy/);
+  await writeFile(archive(current), current);
+  for (const fetcher of [timeout, async () => new Response('', { status: 503 })]) {
+    assert.equal(await preparePackages(site, { fetcher, warn }), 'unchanged');
+    await assertBaseline();
+  }
+  await assert.rejects(preparePackages(site, { fetcher: async () => new Response('', { status: 404 }), warn }), /HTTP 404/);
+  assert.equal(warnings.length, 2);
+  assert.match(warnings[0], /UND_ERR_CONNECT_TIMEOUT.*Retaining verified 1.0.0/);
+  assert.match(warnings[1], /503.*Retaining verified 1.0.0/);
 });
 
 test('reject credentials in a rolling download URL before making any request', async t => {
