@@ -2,6 +2,15 @@
 # Prepare a merge without checking out or running any new upstream code.
 set -euo pipefail
 
+if [[ "${CHECK_SITE_SYNC:-}" == true ]]; then
+  # Only the committed profile can opt this fork in. Do not follow symlinks.
+  if ! git show HEAD:site/updates.json 2>/dev/null |
+    jq -es 'length == 1 and .[0].schemaVersion == 1 and .[0].sync == true' >/dev/null; then
+    echo 'This site has not opted in to automatic fork sync.'
+    exit 0
+  fi
+fi
+
 git fetch --no-tags https://github.com/joomengine/playground.git refs/heads/main
 upstream=$(git rev-parse FETCH_HEAD)
 head=$(git rev-parse HEAD)

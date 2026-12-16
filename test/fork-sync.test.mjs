@@ -29,7 +29,8 @@ async function fixture(t) {
     git('commit', '-m', text);
     return git('rev-parse', 'HEAD');
   };
-  const prepare = async () => {
+  const prepare = async (checkSite = false) => {
+    env.CHECK_SITE_SYNC = String(checkSite);
     await writeFile(env.GITHUB_OUTPUT, '');
     run('bash', script);
     const output = await readFile(env.GITHUB_OUTPUT, 'utf8');
@@ -41,8 +42,30 @@ async function fixture(t) {
   };
   await commit('README.md', 'initial');
   git('branch', 'demo');
-  return { git, commit, prepare, publish };
+  return { cwd, git, commit, prepare, publish };
 }
+
+test('only automatic forks with no explicit sync variable defer to the tracked profile', async t => {
+  assert.match(workflow, /github\.event\.repository\.fork &&/);
+  assert.match(workflow, /github\.repository != 'joomengine\/playground'/);
+  assert.match(workflow, /github\.event_name == 'workflow_dispatch' \|\| vars\.PLAYGROUND_FORK_SYNC == 'true' \|\|\s*\(vars\.PLAYGROUND_FORK_SYNC == '' && vars\.PLAYGROUND_FORK_PAGES == 'true'\)/);
+  assert.match(workflow, /CHECK_SITE_SYNC: .*github\.event_name == 'schedule' && vars\.PLAYGROUND_FORK_SYNC == ''/);
+  const { cwd, git, commit, prepare } = await fixture(t);
+  await commit('README.md', 'updated');
+  git('switch', 'demo');
+  assert.deepEqual(await prepare(true), {});
+  const profile = 'site/updates.json';
+  await commit(profile, '{"schemaVersion":1,"sync":"true"}');
+  assert.deepEqual(await prepare(true), {});
+  await commit(profile, '{"schemaVersion":2,"sync":true}');
+  assert.deepEqual(await prepare(true), {});
+  const enabled = '{"schemaVersion":1,"sync":true}';
+  await writeFile(path.join(cwd, profile), enabled);
+  assert.deepEqual(await prepare(true), {});
+  assert.ok((await prepare()).candidate, 'manual runs and explicit opt-in bypass site settings');
+  await commit(profile, enabled);
+  assert.ok((await prepare(true)).candidate);
+});
 
 test('sync keeps site intact, includes upstream workflows and is idempotent', async t => {
   const { git, commit, prepare, publish } = await fixture(t);
