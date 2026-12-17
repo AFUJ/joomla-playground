@@ -18,7 +18,27 @@ const messages = {
   'status.downloadReady': ['{filename} is ready to download.', '{filename} est prêt à être téléchargé.'],
   'status.autosaveFailed': ['Autosave failed: {error}', 'Échec de l’enregistrement automatique : {error}'],
   'status.downloadFailed': ['Download failed: {error}', 'Échec du téléchargement : {error}'],
+  'status.savedSiteReady': ['Site ready. Keep saved site key “{key}” to reopen it.', 'Site prêt. Conservez la clé « {key} » pour le rouvrir.'],
+  'status.temporarySiteReady': ['Temporary site ready. Download your work before closing.', 'Site temporaire prêt. Téléchargez votre travail avant de le fermer.'],
+  'status.preparingPlayground': ['Preparing the playground…', 'Préparation de la démo…'],
+  'status.readingRuntimeCatalog': ['Reading the verified runtime catalog…', 'Lecture du catalogue vérifié…'],
+  'status.loadingPhpVersion': ['Loading PHP {version} and its extensions…', 'Chargement de PHP {version} et de ses extensions…'],
+  'status.downloadingSnapshot': ['Downloading the selected image…', 'Téléchargement de l’instantané sélectionné…'],
+  'status.creatingSiteFromSnapshot': ['Creating a separate site from the prepared image…', 'Création d’un site à partir de l’instantané préparé…'],
+  'status.restoringPreparedSite': ['Restoring the verified deploy files and database…', 'Restauration des fichiers vérifiés et de la base de données…'],
+  'status.preparedSiteReady': ['The prepared Joomla site is ready.', 'Le site Joomla préparé est prêt.'],
+  'status.launchingSite': ['Launching your site…', 'Lancement de votre site…'],
+  'status.joomlaInstalled': ['Joomla is installed and ready.', 'Joomla est installé et prêt.'],
 };
+
+const progressMessages = {
+  'Starting MariaDB…': 'status.startingDatabase',
+};
+for (const key of ['readingRuntimeCatalog', 'downloadingSnapshot', 'creatingSiteFromSnapshot', 'restoringPreparedSite',
+  'preparedSiteReady', 'launchingSite', 'joomlaInstalled']) {
+  const id = `status.${key}`;
+  progressMessages[messages[id][0]] = id;
+}
 
 function replaceOnce(content, before, after) {
   assert.equal(content.split(before).length, 2, `Point de personnalisation introuvable ou ambigu : ${before}`);
@@ -72,7 +92,8 @@ export async function customizeInterface(dist) {
   await write(filename, i18n);
 
   let app = await read('src/app.mjs');
-  for (const key of ['companionConnected', 'companionReconnecting', 'reopeningSavedSite', 'savingBeforeClose', 'preparingDownload']) {
+  for (const key of ['companionConnected', 'companionReconnecting', 'reopeningSavedSite', 'savingBeforeClose',
+    'preparingDownload', 'temporarySiteReady', 'preparingPlayground']) {
     const id = `status.${key}`;
     app = replaceOnce(app, `'${messages[id][0]}'`, `t('${id}')`);
   }
@@ -82,6 +103,20 @@ export async function customizeInterface(dist) {
     ['`${result.filename} is ready to download.`', "t('status.downloadReady', { filename: result.filename })"],
     ['`Autosave failed: ${messageOf(error)}`', "t('status.autosaveFailed', { error: messageOf(error) })"],
     ['`Download failed: ${messageOf(error)}`', "t('status.downloadFailed', { error: messageOf(error) })"],
+    ['`Site ready. Keep saved site key “${currentConfig.storageKey}” to reopen it.`',
+      "t('status.savedSiteReady', { key: currentConfig.storageKey })"],
+    ['function progress(event) {', [
+      `const runtimeProgressKeys = Object.freeze(${JSON.stringify(progressMessages, null, 2)});`,
+      '',
+      'function localizedProgress(message) {',
+      '  const php = /^Loading PHP (\\d+(?:\\.\\d+){1,2}) and its extensions…$/.exec(message);',
+      "  if (php) return t('status.loadingPhpVersion', { version: php[1] });",
+      '  return Object.hasOwn(runtimeProgressKeys, message) ? t(runtimeProgressKeys[message]) : message;',
+      '}',
+      '',
+      'function progress(event) {',
+    ].join('\n')],
+    ['}).summary : rawMessage;', '}).summary : localizedProgress(rawMessage);'],
   ];
   for (const [before, after] of replacements) app = replaceOnce(app, before, after);
   await write('src/app.mjs', app);

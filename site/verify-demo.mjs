@@ -77,6 +77,8 @@ try {
   const frenchHome = () => frame.getByRole('heading', { name: 'Menu principal', exact: true })
     .waitFor({ timeout: 180_000 });
   await frenchHome();
+  assert.match(await page.locator('#activity-log').textContent(), /Démarrage de MariaDB/);
+  assert.doesNotMatch(await page.locator('#activity-log').textContent(), /Starting MariaDB|Launching your site/);
   assert.equal((await frame.locator('html').getAttribute('lang')).toLowerCase(), 'fr-fr');
   await page.locator('#nav-admin').click();
   await frame.getByRole('heading', { name: 'Panneau d’administration', exact: false })
