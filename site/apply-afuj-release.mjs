@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { cp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { customizeInterface } from './interface-fr.mjs';
 
 const engine = process.cwd();
 const dist = path.join(engine, 'dist');
@@ -106,6 +107,7 @@ await edit('index.html', [
   ['</p></footer>', '</p><p class="local-demo-note"><span class="demo-footer-storage">' + notice + ' </span><a href="./a-propos.html">À propos de la démo</a></p><span class="host-credit">Hébergé par <a href="https://www.planethoster.com/fr/">PlanetHoster</a></span></footer>'],
 ]);
 await cp(path.join(site, 'about.html'), path.join(dist, 'a-propos.html'));
+manifest.afujInterfaceRevision = await customizeInterface(dist);
 await cp(path.join(site, 'planethoster.htaccess'), path.join(dist, '.htaccess'));
 // On PHP hosting, the browser runtime must receive the source files unchanged.
 for (const directory of ['src', 'assets']) {

@@ -16,6 +16,13 @@ assert.ok(manifest.prebuiltDeploys.some(item => item.id === 'joomla-fr' && item.
 const server = await createStaticServer({ directory: path.join(engine, 'dist') });
 const browser = await chromium.launch();
 try {
+  const firstPaint = await browser.newPage({ locale: 'en-US', javaScriptEnabled: false });
+  await firstPaint.goto(server.url);
+  await firstPaint.getByRole('heading', { name: 'Essayez Joomla en français' }).waitFor();
+  await firstPaint.getByRole('button', { name: 'Lancer Joomla', exact: true }).waitFor();
+  await firstPaint.getByRole('link', { name: 'Guide pour les agents', exact: true }).waitFor();
+  assert.match(await firstPaint.locator('#status-message').textContent(), /Chargement/i);
+  await firstPaint.close();
   const page = await browser.newPage({ locale: 'en-US' });
   await page.goto(server.url);
   // The service worker may reload the first visit to enable cross-origin isolation.
@@ -38,7 +45,20 @@ try {
   assert.ok(await origin.getByRole('link', { name: 'Code source de JoomEngine Playground' }).isVisible());
   assert.ok(await origin.getByRole('link', { name: 'Code source du Playground du projet Joomla' }).isVisible());
   await origin.close();
+  const guideLink = page.getByRole('link', { name: 'Guide pour les agents', exact: true });
+  const guide = await browser.newPage();
+  await guide.goto(new URL(await guideLink.getAttribute('href'), page.url()).href);
+  await guide.getByRole('heading', { name: 'Guide pour les agents', exact: true }).waitFor();
+  assert.equal(await guide.locator('html').getAttribute('lang'), 'fr');
+  assert.ok(await guide.getByRole('link', { name: 'Guide original de JoomEngine (VDM), en anglais' }).isVisible());
+  await guide.close();
   const launcher = page.locator('#embedded-launch');
+  const icon = await launcher.locator('img.rocket-icon').evaluate(image => ({
+    width: image.getBoundingClientRect().width,
+    background: getComputedStyle(image).backgroundColor,
+    hiddenFromAssistiveTechnology: image.getAttribute('aria-hidden') === 'true',
+  }));
+  assert.ok(icon.width >= 40 && icon.background === 'rgb(23, 36, 64)' && icon.hiddenFromAssistiveTechnology);
   await page.setViewportSize({ width: 390, height: 844 });
   const mobileLaunch = await launcher.boundingBox();
   assert.ok(mobileLaunch && mobileLaunch.height >= 48 && mobileLaunch.y + mobileLaunch.height <= 844,

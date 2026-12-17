@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Guide en français pour tester Joomla dans un navigateur et développer des extensions avec JoomEngine Playground.">
+  <meta name="color-scheme" content="light dark">
+  <title>Guide pour les agents | Démo Joomla.fr</title>
+  <link rel="icon" href="./src/brand/favicon.svg" type="image/svg+xml">
+  <style>
+    :root { color-scheme: light dark; --page: #f3f7fd; --paper: #fff; --ink: #172e52; --muted: #3e5674; --rule: #c5d5eb; --link: #164b8e; }
+    @media (prefers-color-scheme: dark) { :root { --page: #09162f; --paper: #122347; --ink: #edf5ff; --muted: #becde6; --rule: #344d76; --link: #a9ccff; } }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--page); color: var(--ink); font: 1.05rem/1.65 system-ui, sans-serif; }
+    header, main, footer { width: min(100% - 2rem, 49rem); margin-inline: auto; }
+    header { padding-block: 1.3rem; }
+    main { background: var(--paper); border: 1px solid var(--rule); border-radius: 1.15rem; padding: clamp(1.2rem, 5vw, 3.2rem); }
+    h1 { font-size: clamp(2.15rem, 7vw, 3.65rem); line-height: 1.06; letter-spacing: -.05em; margin: 0 0 1rem; }
+    h2 { font-size: 1.4rem; line-height: 1.2; margin: 2rem 0 .75rem; }
+    p, ol, ul { margin-block: 0 1rem; }
+    li + li { margin-top: .5rem; }
+    a { color: var(--link); text-underline-offset: .16em; }
+    nav { padding: .8rem 1rem; border-inline-start: .25rem solid #e8a646; }
+    nav ul { margin: 0; padding-inline-start: 1.15rem; }
+    footer { padding-block: 1.5rem; color: var(--muted); font-size: .92rem; }
+    code { overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <header><a href="./">← Retour à la démo Joomla.fr</a></header>
+  <main>
+    <h1>Guide pour les agents</h1>
+    <p>Cette adaptation française du guide de JoomEngine (VDM) s’adresse aux agents qui pilotent un navigateur pour tester Joomla, ainsi qu’aux personnes qui automatisent ces tests.</p>
+    <nav aria-label="Sommaire">
+      <ul>
+        <li><a href="#demo">Utiliser la démo Joomla.fr</a></li>
+        <li><a href="#jcb">Développer une extension avec JCB</a></li>
+        <li><a href="#sauvegarde">Sauvegarder et livrer</a></li>
+        <li><a href="#diagnostic">Diagnostiquer un échec</a></li>
+      </ul>
+    </nav>
+
+    <section id="demo">
+      <h2>Utiliser la démo Joomla.fr</h2>
+      <p>La démo démarre le pack Joomla en français de l’AFUJ. Joomla, PHP, MariaDB et les données de travail s’exécutent dans le navigateur. La page extérieure sert à lancer et à gérer le site. Joomla s’affiche à l’intérieur de cette page.</p>
+      <ol>
+        <li>Ouvrez <a href="./">la démo</a> et sélectionnez <strong>Lancer Joomla</strong>. Attendez l’affichage du site dans l’aperçu.</li>
+        <li>Utilisez <strong>Site</strong> pour consulter le site public et <strong>Administration</strong> pour accéder à Joomla. Vérifiez le contenu de l’aperçu avant de conclure que le démarrage a réussi.</li>
+        <li>Gardez ouvert l’onglet qui a démarré Joomla. Une fenêtre associée partage les fichiers et la base de données du site en cours. Coordonnez les modifications et terminez chaque opération avant de passer à la suivante.</li>
+        <li>Pour tester une réinitialisation ou une restauration, utilisez une session de test dédiée. Exportez tout travail à conserver avant de remplacer le site courant.</li>
+      </ol>
+      <p>Un lien vers la démo permet d’ouvrir le Playground. Pour transférer les fichiers et la base de données d’un site précis, exportez ce site.</p>
+    </section>
+
+    <section id="jcb">
+      <h2>Développer une extension avec JCB</h2>
+      <p>Pour les workflows de compilation avec Joomla Component Builder ou d’intégration MCP, utilisez le déploiement <a href="https://playground.joomengine.org/?deploy=jcb-mcp&amp;start=0">JCB + MCP de JoomEngine</a>. La démo Joomla.fr est destinée à la découverte du pack francophone.</p>
+      <ol>
+        <li>Définissez les entités, les permissions et les scénarios à vérifier. Relevez les versions de Joomla, PHP et JCB, ainsi que la révision du code à tester.</li>
+        <li>Préparez un site de test indépendant. Dans JCB, contrôlez le dépôt, la branche de lecture, le type d’élément et l’ordre des sources avant d’importer des définitions. Vérifiez que le contenu importé correspond à la révision attendue. La branche d’écriture règle la destination d’un envoi éventuel.</li>
+        <li>Enregistrez les définitions et vérifiez leurs associations après les avoir rouvertes. Pour un composant, reliez les champs à leurs vues et les vues au composant. Testez les Power, types de champs et snippets dans une fonctionnalité qui les utilise réellement.</li>
+        <li>Compilez le composant, conservez le paquet ZIP, puis inspectez les fichiers et dépendances compilés. Installez le paquet dans un site de test compatible et exécutez les scénarios prévus.</li>
+        <li>Corrigez les défauts dans les définitions JCB ou les sources maintenues. Recompilez et réinstallez pour vérifier que la correction arrive jusqu’à l’extension installée.</li>
+      </ol>
+      <p>Les procédures détaillées sont disponibles en anglais dans le <a href="https://github.com/joomengine/skills/blob/main/workflows/request-to-extension.md">parcours de création d’une extension</a>, la <a href="https://github.com/joomengine/skills/blob/main/testing/playground/configuration.md">configuration du Playground</a> et le <a href="https://github.com/joomengine/skills/blob/main/workflows/mcp.md">guide MCP</a>.</p>
+    </section>
+
+    <section id="sauvegarde">
+      <h2>Sauvegarder et livrer</h2>
+      <p>Le ZIP de l’extension sert à installer le composant, le module ou le plugin. L’export <strong>Site complet</strong> sert à rouvrir le site avec ses fichiers, sa base et, le cas échéant, les définitions JCB. Conservez les deux si la livraison doit permettre l’installation et la reprise du développement.</p>
+      <ol>
+        <li>Préparez la capture du téléchargement dans votre outil de navigateur avant de déclencher l’export. Lancez l’export une fois et attendez la fin du transfert.</li>
+        <li>Vérifiez que le ZIP est accessible hors du stockage du Playground. Contrôlez son contenu, sa taille et son empreinte si la livraison doit être reproductible.</li>
+        <li>Restaurez le ZIP livré dans une session de test. Vérifiez l’accès à Joomla, les données attendues et un cycle d’enregistrement suivi d’une réouverture.</li>
+      </ol>
+      <p>Pour les formats attendus et les vérifications de restauration, consultez la <a href="https://github.com/joomengine/skills/blob/main/workflows/delivery.md">procédure de livraison originale</a> en anglais.</p>
+    </section>
+
+    <section id="diagnostic">
+      <h2>Diagnostiquer un échec</h2>
+      <ul>
+        <li>Après une attente expirée, vérifiez l’état du site, le journal d’activité et l’existence du résultat avant de relancer l’action. Une opération peut être encore en cours ou avoir déjà enregistré des modifications.</li>
+        <li>Relevez l’étape atteinte et le message exact. Distinguez démarrage, accès à l’administration, import, compilation, installation et test de la fonctionnalité.</li>
+        <li>Sur le Playground JoomEngine, <strong>JoomEngine Code</strong> permet d’inspecter les fichiers installés et <strong>DB</strong> donne accès à la base de la session. Pour valider le flux normal de JCB, apportez la correction dans ses fiches ou les sources maintenues et reconstruisez l’extension.</li>
+        <li>En cas de problème après restauration, reportez-vous aux guides en anglais sur <a href="https://github.com/joomengine/skills/blob/main/testing/playground/storage-recovery.md">la récupération des données</a> et <a href="https://github.com/joomengine/skills/blob/main/testing/playground/administrator-recovery.md">l’accès à l’administration</a>.</li>
+      </ul>
+      <p>Les tests effectués dans le navigateur valident le comportement dans cette session. Relevez l’environnement vérifié et testez séparément les fonctionnalités qui dépendent d’un serveur de production.</p>
+    </section>
+  </main>
+  <footer>Adaptation française par l’AFUJ. <a href="https://github.com/joomengine/skills/blob/main/testing/playground/README.md" hreflang="en">Guide original de JoomEngine (VDM), en anglais</a>.</footer>
+</body>
+</html>

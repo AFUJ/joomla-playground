@@ -127,21 +127,21 @@
 }
 
 #welcome #embedded-launch:disabled {
-  opacity: .7;
+  background: #e8ae55;
+  opacity: 1;
   cursor: wait;
 }
 
-.demo-launch-arrow {
-  display: grid;
-  place-items: center;
+#welcome #embedded-launch > .rocket-icon {
+  display: block;
+  order: 1;
   flex: none;
-  width: 2rem;
-  height: 2rem;
+  box-sizing: border-box;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: .38rem;
   border-radius: 50%;
   background: #172440;
-  color: #fff3da;
-  font-size: 1.2rem;
-  line-height: 1;
 }
 
 #welcome .demo-storage-note {
