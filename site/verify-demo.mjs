@@ -33,8 +33,16 @@ try {
   assert.ok(await origin.getByRole('link', { name: 'Code source de JoomEngine Playground' }).isVisible());
   assert.ok(await origin.getByRole('link', { name: 'Code source du Playground du projet Joomla' }).isVisible());
   await origin.close();
+  const launcher = page.locator('#embedded-launch');
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mobileLaunch = await launcher.boundingBox();
+  assert.ok(mobileLaunch && mobileLaunch.height >= 48 && mobileLaunch.y + mobileLaunch.height <= 844,
+    'Le bouton Lancer Joomla doit être visible d’emblée sur mobile.');
+  assert.ok(mobileLaunch.x >= 0 && mobileLaunch.x + mobileLaunch.width <= 390,
+    'Le bouton Lancer Joomla doit tenir dans la largeur de l’écran.');
+  await page.setViewportSize({ width: 1280, height: 800 });
   try {
-    await page.locator('#embedded-launch').click({ timeout: 30_000 });
+    await launcher.click({ timeout: 30_000 });
   } catch (error) {
     console.error('État du Playground :', await page.locator('#status-message').textContent());
     console.error('Erreur affichée :', await page.locator('#error-message').textContent());

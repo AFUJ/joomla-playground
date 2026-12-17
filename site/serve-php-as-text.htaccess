@@ -1,0 +1,10 @@
+# Ces sources PHP sont chargées par le moteur WebAssembly du navigateur.
+<IfModule mod_mime.c>
+    RemoveHandler .php
+    AddType text/plain .php
+</IfModule>
+
+<FilesMatch "\.php$">
+    SetHandler default-handler
+    ForceType text/plain
+</FilesMatch>

@@ -66,11 +66,20 @@ await edit('src/joomla/index.mjs', [
   [installLanguages, '  await installMissingLanguages(runtime, options.languages, fetchPackage, sourceLoader, progress);'],
 ]);
 const notice = 'Le site que vous créez et ses données restent uniquement dans ce navigateur.';
+const welcome = 'Créez un site et prenez en main l’administration avec le pack complet de Joomla.fr.';
+const version = release.version;
+assert.match(version, /^\d+\.\d+\.\d+$/);
+const edition = [
+  '<figure class="demo-edition">',
+  '  <div class="demo-edition-mark"><img src="./site/assets/joomla.png" alt="" width="150" height="50"></div>',
+  '  <figcaption class="demo-edition-copy"><strong>Joomla ' + version + '</strong><span>Pack français de l’AFUJ</span></figcaption>',
+  '</figure>',
+].join('\n');
 await edit('src/locales/fr.mjs', [
   ["\"title.launchIdeas\": \"Lancez vos idées.\",",
     '"title.launchIdeas": "Essayez Joomla en français",'],
   ["\"help.welcome\": \"Un véritable site Joomla. Vos extensions. Prêt à explorer, partager et personnaliser.\",",
-    '"help.welcome": "' + notice + '",'],
+    '"help.welcome": "' + welcome + '",'],
   ['"action.launch": "Lancer",', '"action.launch": "Lancer Joomla",'],
 ]);
 await edit('src/app.mjs', [
@@ -80,10 +89,26 @@ await edit('src/app.mjs', [
 ]);
 await edit('index.html', [
   ['<html lang="en" dir="ltr">', '<html lang="fr" dir="ltr">'],
-  ['id="embedded-launch" type="button"', 'id="embedded-launch" aria-label="Lancer Joomla" type="button"'],
+  ['id="welcome"><div class="starfield" aria-hidden="true"></div>', 'id="welcome">'],
+  ['<p class="eyebrow" data-i18n="app.tagline">Accelerated Joomla</p>', ''],
+  ['<h1 data-i18n="title.launchIdeas">Launch your ideas.</h1>', '<h1 data-i18n="title.launchIdeas">Essayez Joomla en français</h1>'],
+  ['<p data-i18n="help.welcome">A real Joomla site. Your extensions. Ready to explore, share and make your own.</p>',
+    '<p class="demo-welcome-intro" data-i18n="help.welcome">' + welcome + '</p>'],
+  [
+    'id="embedded-launch" type="button" disabled><img class="rocket-icon" src="./src/brand/rocket.svg" alt="" width="19" height="19"><span data-i18n="action.launch">Launch</span>',
+    'id="embedded-launch" type="button" aria-label="Lancer Joomla" aria-describedby="demo-storage-note" disabled><span data-i18n="action.launch">Lancer Joomla</span><span class="demo-launch-arrow" aria-hidden="true">→</span>',
+  ],
+  [
+    '<div class="technology-tags"><span>Joomla</span><span>PHP</span><span>MariaDB</span><span data-i18n="help.local">Runs in your browser</span></div></div><div class="rocket-window" aria-hidden="true"><img src="./src/brand/rocket-poster.jpg" alt="" width="832" height="1248" fetchpriority="high"></div>',
+    '<p class="demo-storage-note" id="demo-storage-note">' + notice + '</p></div>' + edition,
+  ],
   ['<div class="flight-status">', '<a class="afuj-mark" href="https://www.joomla.fr/association-afuj.html" aria-label="Association francophone des utilisateurs de Joomla"><img src="./site/assets/afuj.png" alt="AFUJ" width="200" height="80"></a><div class="flight-status">'],
-  ['</p></footer>', '</p><p class="local-demo-note">' + notice + ' <a href="./a-propos.html">À propos de la démo</a></p><span class="host-credit">Hébergé par <a href="https://www.planethoster.com/fr/">PlanetHoster</a></span></footer>'],
+  ['</p></footer>', '</p><p class="local-demo-note"><span class="demo-footer-storage">' + notice + ' </span><a href="./a-propos.html">À propos de la démo</a></p><span class="host-credit">Hébergé par <a href="https://www.planethoster.com/fr/">PlanetHoster</a></span></footer>'],
 ]);
 await cp(path.join(site, 'about.html'), path.join(dist, 'a-propos.html'));
 await cp(path.join(site, 'planethoster.htaccess'), path.join(dist, '.htaccess'));
+// On PHP hosting, the browser runtime must receive the source files unchanged.
+for (const directory of ['src', 'assets']) {
+  await cp(path.join(site, 'serve-php-as-text.htaccess'), path.join(dist, directory, '.htaccess'));
+}
 await writeSiteManifest(dist, manifest);
