@@ -18,6 +18,11 @@ const browser = await chromium.launch();
 try {
   const page = await browser.newPage({ locale: 'en-US' });
   await page.goto(server.url);
+  // The service worker may reload the first visit to enable cross-origin isolation.
+  await page.waitForFunction(() => {
+    const launch = document.getElementById('embedded-launch');
+    return document.documentElement.dataset.playgroundEnvironment === 'ready' && launch && !launch.disabled;
+  }, null, { timeout: 60_000 });
   await page.getByRole('heading', { name: 'Essayez Joomla en français' }).waitFor();
   assert.equal(await page.locator('html').getAttribute('lang'), 'fr');
   for (const alt of ['Joomla!', 'AFUJ']) {
