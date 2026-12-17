@@ -35,13 +35,24 @@ jobs:
           node-version-file: engine/.node-version
           cache: npm
           cache-dependency-path: engine/package-lock.json
-      - name: Récupérer les logos officiels
+      - name: Préparer les logos du dépôt
         working-directory: fork/site
         run: |
-          mkdir -p assets
-          curl --fail --silent --show-error --location --proto "=https" --max-time 60 --output assets/joomla.png https://tm.joomla.org/images/users/luca.marzo/joomla_flat-150x50.png
-          curl --fail --silent --show-error --location --proto "=https" --max-time 60 --output assets/afuj.png https://www.joomla.fr/images/icons/logo_AFUJ_200px.png
-          file --mime-type assets/joomla.png assets/afuj.png | awk '$NF != "image/png" { exit 1 }'
+          node --input-type=module <<'JS'
+          import { createHash } from 'node:crypto';
+          import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+          const logos = JSON.parse(readFileSync('branding.json', 'utf8'));
+          const checksums = {
+            joomla: 'c7999213eb74f57713389290dcfe240c9c1aa66f0a3e95d209901e92cbcc67d2',
+            afuj: '9cdbeac66e8600d4cdacc508ad66bef4b3f88d37bf81e8ccd97700f8bd5246aa',
+          };
+          mkdirSync('assets', { recursive: true });
+          for (const [name, expected] of Object.entries(checksums)) {
+            const bytes = Buffer.from(logos[name], 'base64');
+            if (createHash('sha256').update(bytes).digest('hex') !== expected) throw new Error('Logo différent de la source : ' + name);
+            writeFileSync('assets/' + name + '.png', bytes);
+          }
+          JS
       - name: Assembler JoomEngine et le paquet AFUJ
         working-directory: engine
         env:
