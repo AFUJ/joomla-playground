@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "publicUrl": "https://demo.joomla.fr/",
+  "brand": {
+    "name": "Démo Joomla.fr",
+    "title": "Essayer Joomla en français | Joomla.fr",
+    "description": "Essayez Joomla avec le pack français de l’AFUJ. Votre site de démonstration tourne dans votre navigateur.",
+    "productLabel": "Démo",
+    "logo": {
+      "dark": "assets/joomla.png",
+      "alt": "Joomla!"
+    },
+    "links": {
+      "repository": "https://github.com/AFUJ/joomla-playground",
+      "deploymentGuide": "https://joomengine.leading.name/guide"
+    },
+    "footer": {
+      "prefix": "Démo proposée par l’AFUJ · Playground original créé par",
+      "company": "JoomEngine (VDM)",
+      "url": "https://playground.joomengine.org/"
+    }
+  },
+  "features": {
+    "autoLaunch": false,
+    "launchMedia": false,
+    "deployments": false,
+    "phpVersion": false,
+    "joomlaVersion": false,
+    "jcbVersion": false,
+    "siteLanguage": false,
+    "editor": false,
+    "database": false,
+    "mail": false,
+    "phpSettings": false,
+    "interfaceLanguage": false,
+    "repositoryLinks": false
+  },
+  "defaults": {
+    "phpVersion": "8.4",
+    "toolbarReset": true
+  }
+}

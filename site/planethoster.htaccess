@@ -1,0 +1,22 @@
+DirectoryIndex index.html
+
+<IfModule mod_mime.c>
+    AddType text/javascript .mjs .js
+    AddType application/wasm .wasm .so
+</IfModule>
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    <Files "index.html">
+        Header always set Cross-Origin-Opener-Policy "same-origin"
+        Header always set Cross-Origin-Embedder-Policy "credentialless"
+        Header always set Cache-Control "no-cache"
+    </Files>
+    <Files "service-worker.mjs">
+        Header always set Service-Worker-Allowed "/"
+        Header always set Cache-Control "no-cache"
+    </Files>
+    <FilesMatch "^(build|manifest|version-catalog)\.json$">
+        Header always set Cache-Control "no-cache"
+    </FilesMatch>
+</IfModule>
