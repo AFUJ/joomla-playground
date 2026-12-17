@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "joomla-fr",
+  "title": "Joomla en français",
+  "description": "Joomla avec le pack complet de Joomla.fr, maintenu par l’AFUJ.",
+  "joomla": [
+    "6"
+  ],
+  "prebuild": true,
+  "configuration": {
+    "siteName": "Démo Joomla.fr",
+    "initialPath": "/",
+    "language": "fr-FR"
+  },
+  "requirements": {
+    "jcb": "optional"
+  }
+}
