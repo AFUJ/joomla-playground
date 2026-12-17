@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "default": "joomla-fr",
+  "deploys": [
+    {
+      "id": "joomla-fr",
+      "title": "Joomla en français",
+      "description": "Joomla avec le pack complet de Joomla.fr, maintenu par l’AFUJ.",
+      "joomla": [
+        "6"
+      ],
+      "file": "./joomla-fr.json"
+    }
+  ]
+}
