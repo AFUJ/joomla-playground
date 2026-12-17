@@ -1,0 +1,72 @@
+name: Construire la démo Joomla.fr
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: demo-joomla-fr
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          path: fork
+          persist-credentials: false
+      - name: Identifier le moteur public JoomEngine
+        id: engine
+        env:
+          PLAYGROUND_SITE_DIR: ${{ github.workspace }}/fork/site
+        run: node fork/scripts/fork-engine.mjs select
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          repository: joomengine/playground
+          ref: ${{ steps.engine.outputs.sha }}
+          path: engine
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version-file: engine/.node-version
+          cache: npm
+          cache-dependency-path: engine/package-lock.json
+      - name: Récupérer les logos officiels
+        working-directory: fork/site
+        run: |
+          mkdir -p assets
+          curl --fail --silent --show-error --location --proto "=https" --max-time 60 --output assets/joomla.png https://tm.joomla.org/images/users/luca.marzo/joomla_flat-150x50.png
+          curl --fail --silent --show-error --location --proto "=https" --max-time 60 --output assets/afuj.png https://www.joomla.fr/images/icons/logo_AFUJ_200px.png
+          file --mime-type assets/joomla.png assets/afuj.png | awk '$NF != "image/png" { exit 1 }'
+      - name: Assembler JoomEngine et le paquet AFUJ
+        working-directory: engine
+        env:
+          ENGINE_BUILD_ID: ${{ steps.engine.outputs.id }}
+          ENGINE_SHA: ${{ steps.engine.outputs.sha }}
+          ENGINE_RUN_ID: ${{ steps.engine.outputs.run_id }}
+          PLAYGROUND_SITE_DIR: ${{ github.workspace }}/fork/site
+          PAGES_URL: ${{ steps.engine.outputs.url }}
+        run: |
+          npm ci --ignore-scripts
+          node scripts/build-public-artifact.mjs compose
+          node ../fork/site/apply-afuj-release.mjs
+          node scripts/build-public-artifact.mjs snapshots --reuse-prepared
+          node scripts/build-public-artifact.mjs verify
+      - name: Tester le site, l’administration et la réinitialisation
+        working-directory: engine
+        run: |
+          npx --no-install playwright install --with-deps chromium
+          node ../fork/site/verify-demo.mjs
+      - name: Créer l’archive PlanetHoster
+        working-directory: engine/dist
+        run: zip -q -1 -r ../../demo-joomla-fr.zip .
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: demo-joomla-fr-planethoster
+          path: demo-joomla-fr.zip
+          if-no-files-found: error
+          retention-days: 7
