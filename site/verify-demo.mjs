@@ -26,7 +26,20 @@ try {
   }
   assert.ok(await page.getByRole('link', { name: 'PlanetHoster', exact: true }).isVisible());
   assert.ok(await page.getByRole('link', { name: 'JoomEngine (VDM)', exact: true }).isVisible());
-  await page.getByRole('button', { name: 'Lancer Joomla' }).click({ timeout: 60_000 });
+  const originLink = page.getByRole('link', { name: 'À propos de la démo', exact: true });
+  const origin = await browser.newPage();
+  await origin.goto(new URL(await originLink.getAttribute('href'), page.url()).href);
+  await origin.getByRole('heading', { name: 'D’où vient cette démo Joomla ?' }).waitFor();
+  assert.ok(await origin.getByRole('link', { name: 'Code source de JoomEngine Playground' }).isVisible());
+  assert.ok(await origin.getByRole('link', { name: 'Code source du Playground du projet Joomla' }).isVisible());
+  await origin.close();
+  try {
+    await page.locator('#embedded-launch').click({ timeout: 30_000 });
+  } catch (error) {
+    console.error('État du Playground :', await page.locator('#status-message').textContent());
+    console.error('Erreur affichée :', await page.locator('#error-message').textContent());
+    throw error;
+  }
   const frame = page.frameLocator('#site-frame');
   const frenchHome = () => frame.getByRole('heading', { name: 'Menu principal', exact: true })
     .waitFor({ timeout: 180_000 });

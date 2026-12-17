@@ -80,8 +80,10 @@ await edit('src/app.mjs', [
 ]);
 await edit('index.html', [
   ['<html lang="en" dir="ltr">', '<html lang="fr" dir="ltr">'],
+  ['id="embedded-launch" type="button"', 'id="embedded-launch" aria-label="Lancer Joomla" type="button"'],
   ['<div class="flight-status">', '<a class="afuj-mark" href="https://www.joomla.fr/association-afuj.html" aria-label="Association francophone des utilisateurs de Joomla"><img src="./site/assets/afuj.png" alt="AFUJ" width="200" height="80"></a><div class="flight-status">'],
-  ['</p></footer>', '</p><p class="local-demo-note">' + notice + '</p><span class="host-credit">Hébergé par <a href="https://www.planethoster.com/fr/">PlanetHoster</a></span></footer>'],
+  ['</p></footer>', '</p><p class="local-demo-note">' + notice + ' <a href="./a-propos.html">À propos de la démo</a></p><span class="host-credit">Hébergé par <a href="https://www.planethoster.com/fr/">PlanetHoster</a></span></footer>'],
 ]);
+await cp(path.join(site, 'about.html'), path.join(dist, 'a-propos.html'));
 await cp(path.join(site, 'planethoster.htaccess'), path.join(dist, '.htaccess'));
 await writeSiteManifest(dist, manifest);

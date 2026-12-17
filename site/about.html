@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Découvrez les projets libres et le pack français qui font fonctionner la démo Joomla.fr dans votre navigateur.">
+  <title>À propos de la démo Joomla.fr</title>
+  <link rel="canonical" href="https://demo.joomla.fr/a-propos.html">
+  <style>
+    :root {
+      color-scheme: light dark;
+      --canvas: #f0f4f9;
+      --paper: #fff;
+      --ink: #172a48;
+      --muted: #435773;
+      --line: #d3deec;
+      --accent: #205aa1;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root { --canvas: #111a2b; --paper: #17243b; --ink: #f1f6fc; --muted: #b7c8df; --line: #3a4c67; --accent: #9dc9ff; }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--canvas); color: var(--ink); font: 1rem/1.6 system-ui, sans-serif; }
+    .wrap { width: min(100% - 2rem, 64rem); margin-inline: auto; }
+    header { background: var(--paper); border-bottom: 1px solid var(--line); }
+    .top { min-height: 4.5rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; padding-block: .6rem; }
+    .logos { display: flex; align-items: center; gap: .8rem; }
+    .logos img { box-sizing: content-box; display: block; width: auto; height: 2rem; padding: .2rem .4rem; border-radius: .35rem; background: #fff; }
+    a { color: var(--accent); text-underline-offset: .15em; }
+    a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+    main { padding-block: clamp(2.6rem, 6vw, 5rem); }
+    h1 { margin: 0 0 .6rem; font-size: clamp(2rem, 5vw, 3.65rem); line-height: 1.1; letter-spacing: -.035em; }
+    h2 { margin: 0 0 .5rem; font-size: 1.24rem; line-height: 1.3; }
+    p { margin: 0 0 .8rem; }
+    .intro { max-width: 46rem; font-size: 1.13rem; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1rem; margin-block: 2rem; }
+    section { padding: clamp(1.1rem, 3vw, 1.65rem); background: var(--paper); border: 1px solid var(--line); border-radius: .75rem; }
+    section p:last-child { margin-bottom: 0; }
+    section p { color: var(--muted); }
+    footer { border-top: 1px solid var(--line); color: var(--muted); padding-block: 1rem; }
+    footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="top wrap">
+      <div class="logos">
+        <a href="https://www.joomla.org/"><img src="./site/assets/joomla.png" alt="Joomla!" width="150" height="50"></a>
+        <a href="https://www.joomla.fr/association-afuj.html"><img src="./site/assets/afuj.png" alt="AFUJ" width="200" height="71"></a>
+      </div>
+      <a href="./">Retour à la démo</a>
+    </div>
+  </header>
+  <main class="wrap">
+    <h1>D’où vient cette démo Joomla ?</h1>
+    <p class="intro">L’AFUJ propose cette démo pour découvrir Joomla en français. Elle réunit le CMS Joomla, le pack complet de Joomla.fr et le moteur libre de JoomEngine (VDM).</p>
+    <div class="cards">
+      <section>
+        <h2>Le moteur de cette démo</h2>
+        <p>JoomEngine Playground, développé par <strong>JoomEngine (VDM)</strong>, fait tourner PHP et MariaDB dans le navigateur grâce à WebAssembly. L’AFUJ en maintient une version adaptée à Joomla.fr.</p>
+        <p><a href="https://github.com/joomengine/playground">Code source de JoomEngine Playground</a> · Licence Apache 2.0</p>
+        <p><a href="https://github.com/AFUJ/joomla-playground">Code source de la démo Joomla.fr</a></p>
+      </section>
+      <section>
+        <h2>Le Playground du projet Joomla</h2>
+        <p>Le projet Joomla maintient aussi son propre Playground. Ce projet indépendant utilise un moteur PHP issu de WordPress Playground et une base SQLite. Il permet entre autres de découvrir Joomla et d’essayer des extensions ou des correctifs.</p>
+        <p><a href="https://github.com/joomla-projects/joomla-playground">Code source du Playground du projet Joomla</a></p>
+      </section>
+      <section>
+        <h2>Le pack complet de Joomla.fr</h2>
+        <p>L’Association francophone des utilisateurs de Joomla maintient le paquet qui sert à créer cette démo. Il inclut le français pour le site et l’administration, ainsi que les traductions des menus, modules et autres éléments créés à l’installation.</p>
+        <p><a href="https://github.com/AFUJ/joomla-cms-fr/releases">Télécharger le pack Joomla.fr</a></p>
+      </section>
+    </div>
+    <section>
+      <h2>Où se trouve le site que je crée ?</h2>
+      <p>Ton site et sa base de données existent uniquement dans le navigateur et le profil où tu l’as lancé. Le site de démo reste accessible quand tu reviens avec ce même navigateur, tant que ses données locales sont conservées. Tu peux télécharger une copie depuis les commandes de la démo.</p>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap">
+      <span>Une démo proposée par l’AFUJ</span>
+      <span>Hébergé par <a href="https://www.planethoster.com/fr/">PlanetHoster</a></span>
+    </div>
+  </footer>
+</body>
+</html>
